@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Stack Tower</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1026;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","Noto Sans JP","Noto Sans KR",sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center}
+#bar{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;gap:8px;z-index:5}
+#bar .stats{display:flex;gap:14px;font-size:14px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#bar .stats span b{font-size:18px}
+select{background:rgba(20,26,54,.85);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 8px;font-size:14px}
+#stage{position:relative;flex:1;width:100%;max-width:560px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;z-index:4;background:rgba(5,8,24,.35)}
+#overlay h1{font-size:42px;letter-spacing:2px;text-shadow:0 3px 12px rgba(0,0,0,.7)}
+#overlay p{font-size:15px;line-height:1.6;max-width:420px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+#overlay .big{font-size:26px;font-weight:700}
+button{background:linear-gradient(180deg,#ffd34d,#ff9f1c);color:#3a2400;border:0;border-radius:999px;padding:14px 42px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+button:active{transform:translateY(2px)}
+.hidden{display:none!important}
+#toast{position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:6;font-size:22px;font-weight:800;color:#7CFC9A;text-shadow:0 2px 8px rgba(0,0,0,.8);opacity:0;pointer-events:none;white-space:nowrap;transition:opacity .25s}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar">
+    <div class="stats">
+      <span><span data-i="score"></span> <b id="score">0</b></span>
+      <span><span data-i="best"></span> <b id="best">0</b></span>
+      <span><span data-i="floor"></span> <b id="floor">0</b></span>
+      <span><b id="height">0 m</b></span>
+    </div>
+    <select id="lang" aria-label="Language">
+      <option value="zh">繁體中文</option><option value="en">English</option>
+      <option value="ja">日本語</option><option value="ko">한국어</option>
+      <option value="es">Español</option><option value="pt">Português</option>
+    </select>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="toast"></div>
+    <div id="overlay">
+      <h1 data-i="title"></h1>
+      <p class="big hidden" id="final"></p>
+      <p data-i="howto"></p>
+      <button id="start"></button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const I18N={
+zh:{title:"疊疊高塔",score:"分數",best:"最佳",floor:"樓層",start:"開始疊塔",again:"再來一次",howto:"方塊左右滑動，點按或按空白鍵放下疊高。完美對齊有連擊加分，連續完美第 3 次起樓層變寬；疊歪會被削窄。爬得越高，背景會出現世界地標，最後衝進外太空！",perfect:"完美！",widen:"變寬獎勵！",gameover:"遊戲結束",newbest:"新紀錄！",level:"與{0}齊高！",lm:["自由女神像","台北101","哈里發塔","雲層之上","飛機巡航高度","卡門線・外太空"]},
+en:{title:"Stack Tower",score:"Score",best:"Best",floor:"Floor",start:"Start Stacking",again:"Play Again",howto:"The block slides side to side. Tap or press Space to drop it. Perfect alignments build combos; from the 3rd perfect in a row the floor widens. Misaligned parts get trimmed. Climb past world landmarks into outer space!",perfect:"Perfect!",widen:"Widen Bonus!",gameover:"Game Over",newbest:"New Record!",level:"Level with {0}!",lm:["Statue of Liberty","Taipei 101","Burj Khalifa","Above the Clouds","Cruising Altitude","Kármán Line · Outer Space"]},
+ja:{title:"つみあげタワー",score:"スコア",best:"ベスト",floor:"階",start:"スタート",again:"もう一度",howto:"ブロックが左右に動きます。タップまたはスペースキーで落として積み上げましょう。ぴったり合うとコンボ、3回連続で幅が広がります。ずれた部分は削られます。世界のランドマークを越えて宇宙へ！",perfect:"パーフェクト！",widen:"幅アップ！",gameover:"ゲームオーバー",newbest:"新記録！",level:"{0}と同じ高さ！",lm:["自由の女神像","台北101","ブルジュ・ハリファ","雲の上","巡航高度","カーマン・ライン・宇宙"]},
+ko:{title:"스택 타워",score:"점수",best:"최고",floor:"층",start:"시작하기",again:"다시 하기",howto:"블록이 좌우로 움직입니다. 탭하거나 스페이스바를 눌러 떨어뜨려 쌓으세요. 완벽히 맞추면 콤보, 3연속 완벽부터 너비가 넓어집니다. 어긋난 부분은 잘려 나갑니다. 세계 랜드마크를 지나 우주까지!",perfect:"완벽해요!",widen:"너비 보너스!",gameover:"게임 오버",newbest:"신기록!",level:"{0}와 같은 높이!",lm:["자유의 여신상","타이베이 101","부르즈 할리파","구름 위","순항 고도","카르만 라인 · 우주"]},
+es:{title:"Torre Apilada",score:"Puntos",best:"Récord",floor:"Piso",start:"Empezar",again:"Jugar otra vez",howto:"El bloque se desliza de lado a lado. Toca o pulsa Espacio para soltarlo. Las alineaciones perfectas dan combo; desde la 3ª perfecta seguida el piso se ensancha. Lo que sobresale se recorta. ¡Sube más allá de los monumentos del mundo hasta el espacio!",perfect:"¡Perfecto!",widen:"¡Bonus de ancho!",gameover:"Fin del juego",newbest:"¡Nuevo récord!",level:"¡A la altura de {0}!",lm:["Estatua de la Libertad","Taipéi 101","Burj Khalifa","Sobre las nubes","Altitud de crucero","Línea de Kármán · Espacio"]},
+pt:{title:"Torre Empilhada",score:"Pontos",best:"Recorde",floor:"Andar",start:"Começar",again:"Jogar de novo",howto:"O bloco desliza de um lado para o outro. Toque ou pressione Espaço para soltar. Alinhamentos perfeitos geram combo; a partir do 3º perfeito seguido o andar alarga. O que sobra é cortado. Suba além dos marcos do mundo até o espaço!",perfect:"Perfeito!",widen:"Bônus de largura!",gameover:"Fim de jogo",newbest:"Novo recorde!",level:"Na altura de {0}!",lm:["Estátua da Liberdade","Taipei 101","Burj Khalifa","Acima das nuvens","Altitude de cruzeiro","Linha de Kármán · Espaço"]}
+};
+// height (m) per floor grows: floor f -> height via piecewise scale so landmarks are reachable
+const LANDMARKS=[{h:93},{h:508},{h:828},{h:3000},{h:10000},{h:100000}];
+function heightOf(f){ // non-linear: early floors ~12m, later scale up
+  if(f<=10)return f*12;
+  if(f<=25)return 120+(f-10)*28;
+  if(f<=40)return 540+(f-25)*60;
+  if(f<=60)return 1440+(f-40)*220;
+  if(f<=85)return 5840+(f-60)*700;
+  return 23340+(f-85)*2600;
+}
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const stage=document.getElementById('stage');
+let W=360,H=560,DPR=1;
+function resize(){const r=stage.getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2);W=Math.max(240,r.width);H=Math.max(320,r.height);cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize);
+
+let lang='zh';
+function detectLang(){const n=(navigator.language||'en').toLowerCase();
+  if(n.startsWith('zh'))return'zh';if(n.startsWith('ja'))return'ja';if(n.startsWith('ko'))return'ko';
+  if(n.startsWith('es'))return'es';if(n.startsWith('pt'))return'pt';return'en';}
+function t(k){return I18N[lang][k];}
+function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+  document.getElementById('start').textContent=state==='over'?t('again'):t('start');
+  document.title=t('title');document.documentElement.lang={zh:'zh-Hant',en:'en',ja:'ja',ko:'ko',es:'es',pt:'pt'}[lang];}
+const langSel=document.getElementById('lang');
+lang=detectLang();langSel.value=lang;
+langSel.addEventListener('change',e=>{lang=e.target.value;applyLang();e.target.blur();});
+
+// audio (WebAudio synth, no assets)
+let AC=null;
+function beep(freq,dur,type,vol,slideTo){try{
+  AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==='suspended')AC.resume();
+  const o=AC.createOscillator(),g=AC.createGain(),now=AC.currentTime;
+  o.type=type||'sine';o.frequency.setValueAtTime(freq,now);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,now+dur);
+  g.gain.setValueAtTime(vol||.15,now);g.gain.exponentialRampToValueAtTime(.001,now+dur);
+  o.connect(g).connect(AC.destination);o.start(now);o.stop(now+dur);
+}catch(e){}}
+const sfx={
+  drop(){beep(180,.12,'triangle',.2,90);},
+  perfect(c){beep(520+c*60,.18,'sine',.18);setTimeout(()=>beep(780+c*60,.22,'sine',.15),60);},
+  widen(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.2,'sine',.16),i*70));},
+  trim(){beep(300,.15,'sawtooth',.07,140);},
+  over(){beep(320,.5,'triangle',.18,70);}
+};
+
+// game state (in-memory only, per Playables rules)
+let state='ready'; // ready | playing | over
+let tower=[],moving=null,debris=[],floats=[],stars=[];
+let score=0,best=0,bestFloors=0,combo=0,cameraY=0,passedLM=-1,shake=0;
+const FH=26; // floor height px
+function baseWidth(){return Math.min(190,W-72);}
+function maxWidth(){return Math.min(baseWidth()*1.3,W-72);}
+function speed(){return 0.37+Math.min(tower.length,80)*0.011;} // px per ms-ish scaled below
+function newGame(){
+  tower=[{x:(W-baseWidth())/2,w:baseWidth(),seed:1}];
+  score=0;combo=0;debris=[];floats=[];passedLM=-1;cameraY=0;
+  spawn();state='playing';updateHUD();
+  document.getElementById('overlay').classList.add('hidden');
+}
+function spawn(){
+  const top=tower[tower.length-1];
+  const w=Math.min(top.w,maxWidth());
+  moving={x:Math.max(0,(W-w)/2-(W/2-40)),w:w,dir:1,seed:Math.random()*1e9};
+  if(moving.w>=W)moving.x=0;
+}
+function updateHUD(){
+  document.getElementById('score').textContent=score;
+  document.getElementById('best').textContent=best;
+  const f=Math.max(0,tower.length-1);
+  document.getElementById('floor').textContent=f;
+  const h=heightOf(f);
+  document.getElementById('height').textContent=h>=1000?(h/1000).toFixed(h>=10000?0:1)+' km':Math.round(h)+' m';
+}
+let toastTimer=null;
+function toast(msg,color){const el=document.getElementById('toast');el.textContent=msg;el.style.color=color||'#7CFC9A';el.style.opacity=1;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1600);}
+function drop(){
+  if(state!=='playing'||!moving)return;
+  const top=tower[tower.length-1];
+  const left=Math.max(moving.x,top.x),right=Math.min(moving.x+moving.w,top.x+top.w);
+  const overlap=right-left;
+  const y=tower.length*FH;
+  if(overlap<=2){ // miss
+    debris.push({x:moving.x,w:moving.w,y:y,vy:0,vx:moving.dir*60,seed:moving.seed});
+    moving=null;gameOver();return;
+  }
+  const perfect=Math.abs(moving.x-top.x)<=6;
+  if(perfect){
+    combo++;
+    let w=top.w;
+    if(combo>=3){const nw=Math.min(top.w+12,maxWidth());if(nw>top.w){w=nw;toast(t('widen'));sfx.widen();}else sfx.perfect(combo);}
+    else sfx.perfect(combo);
+    const nx=Math.max(0,Math.min(top.x-(w-top.w)/2,W-w));
+    tower.push({x:nx,w:w,seed:moving.seed});
+    score+=10+combo*5;
+    floats.push({x:nx+w/2,y:y+FH,text:t('perfect')+' +'+(10+combo*5),life:1,color:'#ffe066'});
+  }else{
+    combo=0;sfx.trim();sfx.drop();
+    // falling trimmed piece
+    if(moving.x<top.x)debris.push({x:moving.x,w:top.x-moving.x,y:y,vy:0,vx:-50,seed:moving.seed});
+    else debris.push({x:right,w:moving.x+moving.w-right,y:y,vy:0,vx:50,seed:moving.seed});
+    tower.push({x:left,w:overlap,seed:moving.seed});
+    score+=10;
+    floats.push({x:left+overlap/2,y:y+FH,text:'+10',life:1,color:'#fff'});
+  }
+  moving=null;
+  const f=tower.length-1,h=heightOf(f);
+  LANDMARKS.forEach((lm,i)=>{if(h>=lm.h&&passedLM<i){passedLM=i;toast(t('level').replace('{0}',t('lm')[i]),'#ffd34d');beep(880,.3,'sine',.16);}});
+  updateHUD();spawn();
+}
+function gameOver(){
+  state='over';sfx.over();shake=8;
+  const f=tower.length-1;let nb=false;
+  if(score>best){best=score;nb=true;}
+  if(f>bestFloors)bestFloors=f;
+  updateHUD();
+  const fin=document.getElementById('final');
+  fin.textContent=t('gameover')+' · '+t('score')+' '+score+' · '+f+' '+t('floor')+(nb?' · '+t('newbest'):'');
+  fin.classList.remove('hidden');
+  document.getElementById('start').textContent=t('again');
+  setTimeout(()=>document.getElementById('overlay').classList.remove('hidden'),650);
+}
+
+// seeded pseudo-random for stable facade details
+function rnd(seed,n){let x=Math.sin(seed*127.1+n*311.7)*43758.5453;return x-Math.floor(x);}
+const PALETTES=[['#f4a261','#e76f51'],['#e9c46a','#d9a441'],['#90be6d','#5a9367'],['#43aa8b','#2a7f62'],['#4cc9f0','#4361ee'],['#b388eb','#7b5ea7'],['#f28482','#c25e5e'],['#84a98c','#52796f']];
+function drawFloor(x,y,w,seed,isGround){
+  const p=PALETTES[Math.floor(rnd(seed,1)*PALETTES.length)];
+  const g=ctx.createLinearGradient(x,y,x,y+FH);g.addColorStop(0,p[0]);g.addColorStop(1,p[1]);
+  ctx.fillStyle=g;ctx.fillRect(x,y,w,FH);
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(x,y+FH-3,w,3); // slab
+  ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x,y,w,2);
+  // windows
+  const cols=Math.max(1,Math.floor(w/22));
+  for(let i=0;i<cols;i++){
+    const wx=x+6+i*(w-12)/cols,ww=Math.min(13,(w-12)/cols-5);
+    if(ww<4)continue;
+    const lit=rnd(seed,10+i)>.35;
+    ctx.fillStyle=lit?'#ffe9a3':'rgba(20,30,60,.75)';
+    ctx.fillRect(wx,y+6,ww,FH-13);
+    if(rnd(seed,40+i)>.6){ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(wx,y+6,ww,4);} // curtain
+    ctx.strokeStyle='rgba(0,0,0,.3)';ctx.strokeRect(wx+.5,y+6.5,ww-1,FH-14);
+  }
+  // AC unit
+  if(w>70&&rnd(seed,7)>.45){const ax=x+w-24;ctx.fillStyle='#dfe3e6';ctx.fillRect(ax,y+FH-13,15,9);
+    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.strokeRect(ax+.5,y+FH-12.5,14,8);
+    ctx.beginPath();ctx.arc(ax+7.5,y+FH-8.5,3,0,7);ctx.stroke();}
+  // neon sign
+  if(w>90&&rnd(seed,8)>.55){const sx=x+8;ctx.save();ctx.shadowColor='#ff4fd8';ctx.shadowBlur=8;
+    ctx.fillStyle='#ffd6f5';ctx.fillRect(sx,y+3,26,4);ctx.restore();}
+  if(isGround){ // storefront + awning
+    ctx.fillStyle='#7a4a21';ctx.fillRect(x,y,w,5);
+    ctx.fillStyle='#c0392b';
+    for(let i=0;i<Math.floor(w/16);i++){ctx.beginPath();ctx.moveTo(x+i*16,y+5);ctx.lineTo(x+i*16+16,y+5);ctx.lineTo(x+i*16+12,y+12);ctx.lineTo(x+i*16+4,y+12);ctx.fill();}
+    ctx.fillStyle='#fff3b0';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+    if(w>60)ctx.fillText('★ SHOP ★',x+w/2,y+FH-4);
+  }
+}
+function skyColors(h){
+  // returns [top,bottom] by altitude
+  const stops=[[0,'#87ceeb','#e8f7ff'],[800,'#5aa7e8','#cfeaff'],[3000,'#2f6fd0','#9fd0ff'],[10000,'#173a7d','#4a7fc9'],[40000,'#0a1a45','#274b8f'],[100000,'#000208','#0a1030']];
+  for(let i=1;i<stops.length;i++){if(h<=stops[i][0]){const a=stops[i-1],b=stops[i],k=(h-a[0])/(b[0]-a[0]);
+    return[lerpColor(a[1],b[1],k),lerpColor(a[2],b[2],k)];}}
+  return[stops.at(-1)[1],stops.at(-1)[2]];
+}
+function lerpColor(a,b,k){const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)),pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));
+  return'rgb('+pa.map((v,i)=>Math.round(v+(pb[i]-v)*k)).join(',')+')';}
+function initStars(){stars=[];for(let i=0;i<140;i++)stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.4,p:Math.random()*7});}
+initStars();
+function drawLandmark(i,baseY,alpha){
+  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(25,35,70,.85)';ctx.strokeStyle='rgba(25,35,70,.85)';
+  const cx=W*0.82;
+  if(i===0){ // Statue of Liberty silhouette
+    ctx.fillRect(cx-16,baseY-14,32,14);ctx.fillRect(cx-5,baseY-58,10,44);
+    ctx.beginPath();ctx.arc(cx,baseY-64,7,0,7);ctx.fill();
+    ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx+3,baseY-54);ctx.lineTo(cx+18,baseY-80);ctx.stroke();
+    ctx.beginPath();ctx.arc(cx+19,baseY-84,4,0,7);ctx.fillStyle='#ffd34d';ctx.fill();
+    for(let s=-2;s<=2;s++){ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,baseY-68);ctx.lineTo(cx+s*6,baseY-80);ctx.stroke();}
+  }else if(i===1){ // Taipei 101
+    let w=44,y=baseY;
+    for(let s=0;s<8;s++){ctx.fillRect(cx-w/2,y-16,w,16);y-=16;w*=0.9;}
+    ctx.fillRect(cx-2,y-34,4,34);
+  }else if(i===2){ // Burj Khalifa
+    ctx.beginPath();ctx.moveTo(cx-24,baseY);ctx.lineTo(cx-4,baseY-150);ctx.lineTo(cx,baseY-185);ctx.lineTo(cx+4,baseY-150);ctx.lineTo(cx+24,baseY);ctx.fill();
+  }else if(i===3){ // clouds
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    [[.18,.8,46],[.5,.9,60],[.85,.75,40]].forEach(c=>{const bx=W*c[0],by=baseY-30*c[1];
+      [0,26,-26].forEach(o=>{ctx.beginPath();ctx.arc(bx+o,by,18,0,7);ctx.fill();});ctx.fillRect(bx-42,by,84,16);});
+  }else if(i===4){ // airplane
+    const px=W*0.25+((performance.now()/40)%(W*0.7)),py=baseY-120;
+    ctx.fillStyle='rgba(255,255,255,.95)';
+    ctx.beginPath();ctx.ellipse(px,py,30,7,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(px-2,py);ctx.lineTo(px-14,py-20);ctx.lineTo(px+4,py-2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(px-26,py-2);ctx.lineTo(px-34,py-14);ctx.lineTo(px-20,py-2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(px-90,py+2,58,3);
+  }else if(i===5){ // Earth arc + satellite
+    const g=ctx.createRadialGradient(W/2,H+420,380,W/2,H+420,560);
+    g.addColorStop(0,'#1b5fc1');g.addColorStop(.8,'#0d2f6e');g.addColorStop(1,'rgba(13,47,110,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(W/2,H+420,560,0,7);ctx.fill();
+    const sx=W*0.78,sy=H*0.2;
+    ctx.fillStyle='#cfd8dc';ctx.fillRect(sx-6,sy-6,12,12);
+    ctx.fillStyle='#3f6fd8';ctx.fillRect(sx-34,sy-4,24,8);ctx.fillRect(sx+10,sy-4,24,8);
+    if(Math.floor(performance.now()/600)%2===0){ctx.fillStyle='#ff5252';ctx.beginPath();ctx.arc(sx,sy-10,3,0,7);ctx.fill();}
+  }
+  ctx.restore();
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(50,now-last);last=now;
+  // update
+  if(state==='playing'&&moving){
+    if(moving.w>=W-4){moving.x=Math.max(0,(W-moving.w)/2);}
+    else{
+      moving.x+=moving.dir*speed()*dt*0.55;
+      if(moving.x<=0){moving.x=0;moving.dir=1;}
+      if(moving.x+moving.w>=W){moving.x=W-moving.w;moving.dir=-1;}
+    }
+  }
+  debris.forEach(d=>{d.vy+=0.0016*dt;d.y-=d.vy*dt*0.06;d.x+=d.vx*dt/1000;});
+  debris=debris.filter(d=>d.y>-FH*4);
+  floats.forEach(f=>{f.y+=dt*0.03;f.life-=dt/1100;});
+  floats=floats.filter(f=>f.life>0);
+  const targetCam=Math.max(0,tower.length*FH-H*0.55);
+  cameraY+=(targetCam-cameraY)*Math.min(1,dt/180);
+  if(shake>0)shake=Math.max(0,shake-dt*0.03);
+  draw(now);
+  requestAnimationFrame(frame);
+}
+function draw(now){
+  const floors=Math.max(0,tower.length-1),h=heightOf(floors);
+  const sc=skyColors(h),g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,sc[0]);g.addColorStop(1,sc[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // stars fade in with altitude
+  const starA=Math.max(0,Math.min(1,(h-8000)/40000));
+  if(starA>0){stars.forEach(s=>{ctx.globalAlpha=starA*(0.5+0.5*Math.sin(now/700+s.p));
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,7);ctx.fill();});ctx.globalAlpha=1;}
+  // sun/moon
+  if(h<20000){ctx.fillStyle='rgba(255,236,170,.95)';ctx.beginPath();ctx.arc(W*0.14,H*0.13,24,0,7);ctx.fill();}
+  const groundY=H-46+cameraY;
+  // distant city silhouette (low altitude)
+  if(h<2500){ctx.fillStyle='rgba(40,55,95,.35)';
+    for(let i=0;i<9;i++){const bw=W/8,bh=40+rnd(i,3)*90;ctx.fillRect(i*bw-6,groundY-bh,bw-8,bh);}}
+  // landmarks whose height <= current height + margin, drawn at their relative level
+  LANDMARKS.forEach((lm,i)=>{
+    if(h<lm.h*0.55)return;
+    const rel=(lm.h-h); // meters above/below player
+    const y=groundY-Math.max(-H,Math.min(H,rel*0.02))- (i>=3?H*0.25:0);
+    const alpha=h>=lm.h?0.9:0.35;
+    if(y>-220&&y<H+80)drawLandmark(i,Math.min(y,H-46),alpha);
+    if(h>=lm.h&&i===passedLM){ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 13px sans-serif';ctx.textAlign='right';
+      ctx.fillText(t('lm')[i]+' · '+(lm.h>=1000?(lm.h/1000)+' km':lm.h+' m'),W-10,26);}
+  });
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  // ground
+  if(groundY<H+60){ctx.fillStyle='#3d5a3a';ctx.fillRect(0,groundY,W,H-groundY+60);
+    ctx.fillStyle='#5b7d57';ctx.fillRect(0,groundY,W,6);}
+  // tower
+  tower.forEach((f,i)=>{
+    const y=groundY-(i+1)*FH;
+    if(y>H+FH||y<-FH*2)return;
+    drawFloor(f.x,y,f.w,f.seed,i===0);
+  });
+  // rooftop water tower + antenna on top when game over / idle
+  if(tower.length>2&&(state!=='playing')){
+    const top=tower[tower.length-1],y=groundY-tower.length*FH;
+    ctx.fillStyle='#8d6e63';ctx.fillRect(top.x+top.w/2-13,y-20,26,16);
+    ctx.beginPath();ctx.moveTo(top.x+top.w/2-15,y-20);ctx.lineTo(top.x+top.w/2,y-30);ctx.lineTo(top.x+top.w/2+15,y-20);ctx.fill();
+    ctx.strokeStyle='#555';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(top.x+top.w-14,y);ctx.lineTo(top.x+top.w-14,y-34);ctx.stroke();
+    if(Math.floor(now/600)%2===0){ctx.fillStyle='#ff5252';ctx.beginPath();ctx.arc(top.x+top.w-14,y-36,3.5,0,7);ctx.fill();}
+  }
+  // moving block
+  if(state==='playing'&&moving){
+    const y=groundY-(tower.length+1)*FH;
+    ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=10;ctx.shadowOffsetY=4;
+    drawFloor(moving.x,y,moving.w,moving.seed,false);ctx.restore();
+    // guide line
+    const top=tower[tower.length-1];
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.setLineDash([4,5]);
+    ctx.beginPath();ctx.moveTo(top.x,y+FH);ctx.lineTo(top.x,groundY-tower.length*FH);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(top.x+top.w,y+FH);ctx.lineTo(top.x+top.w,groundY-tower.length*FH);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // debris
+  debris.forEach(d=>{const y=groundY-(d.y+FH);drawFloor(d.x,y,Math.max(4,d.w),d.seed,false);});
+  // floats
+  floats.forEach(f=>{ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;
+    ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+    ctx.fillText(f.text,f.x,groundY-f.y);ctx.globalAlpha=1;});
+  ctx.restore();
+  // combo indicator
+  if(state==='playing'&&combo>=2){ctx.fillStyle='#ffe066';ctx.font='bold 16px sans-serif';ctx.textAlign='left';
+    ctx.fillText('COMBO ×'+combo,10,26);}
+}
+function press(e){
+  if(e&&e.target&&(e.target.id==='lang'||e.target.tagName==='SELECT'))return;
+  if(state==='playing')drop();
+}
+cv.addEventListener('pointerdown',press);
+stage.addEventListener('pointerdown',e=>{if(e.target===cv)press(e);});
+addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='ArrowDown'){e.preventDefault();
+    if(state==='playing')drop();else newGame();}
+});
+document.getElementById('start').addEventListener('click',e=>{e.stopPropagation();newGame();});
+// idle demo tower for backdrop
+tower=[{x:0,w:0,seed:1}];resize();
+tower=[{x:(W-baseWidth())/2,w:baseWidth(),seed:1}];
+for(let i=1;i<6;i++)tower.push({x:tower[0].x,w:tower[0].w,seed:i*7+3});
+applyLang();updateHUD();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
