@@ -356,15 +356,21 @@ function draw(now){
   if(state==='playing'&&combo>=2){ctx.fillStyle='#ffe066';ctx.font='bold 16px sans-serif';ctx.textAlign='left';
     ctx.fillText('COMBO ×'+combo,10,26);}
 }
+let lastPressAt=0;
 function press(e){
   if(e&&e.target&&(e.target.id==='lang'||e.target.tagName==='SELECT'))return;
+  const now=performance.now();
+  if(now-lastPressAt<250)return; // debounce: one tap = one drop
+  lastPressAt=now;
   if(state==='playing')drop();
 }
-cv.addEventListener('pointerdown',press);
-stage.addEventListener('pointerdown',e=>{if(e.target===cv)press(e);});
+// Single event source only: pointerdown on the canvas (covers touch + mouse).
+// Do NOT also bind stage/touchstart/click — bubbling would fire drop() twice per tap.
+cv.addEventListener('pointerdown',e=>{e.preventDefault();press(e);});
 addEventListener('keydown',e=>{
+  if(e.repeat)return; // ignore key auto-repeat when holding Space
   if(e.code==='Space'||e.code==='ArrowDown'){e.preventDefault();
-    if(state==='playing')drop();else newGame();}
+    if(state==='playing')press(e);else newGame();}
 });
 document.getElementById('start').addEventListener('click',e=>{e.stopPropagation();newGame();});
 // idle demo tower for backdrop
