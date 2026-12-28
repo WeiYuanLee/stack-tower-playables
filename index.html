@@ -8,7 +8,8 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#0b1026;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","Noto Sans JP","Noto Sans KR",sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center}
+body::before,body::after{content:'';position:fixed;bottom:0;width:calc((100vw - 560px)/2);height:62vh;pointer-events:none;z-index:0;opacity:.55;background:linear-gradient(#16224a,#16224a) 0 100%/18% 42% no-repeat,linear-gradient(#111c3e,#111c3e) 22% 100%/16% 68% no-repeat,linear-gradient(#1a2854,#1a2854) 44% 100%/20% 52% no-repeat,linear-gradient(#0e1734,#0e1734) 68% 100%/15% 82% no-repeat,linear-gradient(#16224a,#16224a) 88% 100%/18% 58% no-repeat}body::before{left:0}body::after{right:0;transform:scaleX(-1)}@media(max-width:900px){body::before,body::after{display:none}}
+#wrap{position:relative;z-index:1;width:100%;height:100%;display:flex;flex-direction:column;align-items:center}
 #bar{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;gap:8px;z-index:5}
 #bar .stats{display:flex;gap:10px;flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:14px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #bar .stats span{white-space:nowrap}#bar .stats span b{font-size:18px;white-space:nowrap}
@@ -60,6 +61,9 @@ button.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;font-si
 #progress .lbl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.overlay-open #bar,body.overlay-open #progress,body.overlay-open #msgSlot{visibility:hidden}
 #overlay .card{scroll-padding-top:28px;padding-top:28px}
+.btnrow.sticky{position:sticky;bottom:-28px;z-index:5;background:rgb(8,14,34);padding:12px 0 28px;width:100%}
+#homeControls{display:flex;gap:10px;align-items:center;justify-content:center}
+.muteBtn{padding:8px 14px;font-size:16px}
 #toast{position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:6;font-size:22px;font-weight:800;color:#7CFC9A;text-shadow:0 2px 8px rgba(0,0,0,.8);opacity:0;pointer-events:none;white-space:nowrap;transition:opacity .25s}
 </style>
 </head>
@@ -72,7 +76,7 @@ body.overlay-open #bar,body.overlay-open #progress,body.overlay-open #msgSlot{vi
       <span><span data-i="floor"></span> <b id="floor">0</b></span>
       <span><b id="height">0 m</b></span>
     </div>
-    <select id="lang" aria-label="Language">
+    <button id="muteBtn" class="muteBtn ghost" aria-label="Mute">🔊</button><select id="lang" aria-label="Language">
       <option value="zh">繁體中文</option><option value="en">English</option>
       <option value="ja">日本語</option><option value="ko">한국어</option>
       <option value="es">Español</option><option value="pt">Português</option>
@@ -97,7 +101,7 @@ body.overlay-open #bar,body.overlay-open #progress,body.overlay-open #msgSlot{vi
       <p class="hidden" id="finalInfo"></p>
       <p data-i="howto" id="howto"></p><div id="records"></div>
       <div id="gallery" class="hidden"></div>
-      <div class="btnrow"><button id="start"></button><button id="galleryBtn" class="ghost"></button></div>
+      <div id="homeControls"><select id="langHome" aria-label="Language"><option value="zh">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="es">Español</option><option value="pt">Português</option></select><button id="muteHome" class="muteBtn ghost" aria-label="Mute">🔊</button></div><div class="btnrow" id="btnRow"><button id="start"></button><button id="homeBtn" class="ghost hidden"></button><button id="galleryBtn" class="ghost"></button></div>
     </div></div>
   </div>
 </div>
@@ -143,12 +147,12 @@ const YT=(()=>{
 })();
 
 const I18N={
-zh:{title:"疊疊高塔",score:"分數",best:"最佳",floor:"樓層",start:"開始疊塔",again:"再來一次",howto:"方塊左右滑動，點按或按空白鍵放下疊高。完美對齊有連擊加分，連續完美第 3 次起樓層變寬；疊歪會被削窄。爬得越高，背景會出現世界地標，最後衝進外太空！",perfect:"完美！",widen:"變寬獎勵！",gameover:"遊戲結束",level:"與{0}齊高",next:"下一站",remain:"還差 {0} 層",gallery:"地標圖鑑",back:"返回",firstBadge:"首次解鎖！",achieve:"成就達成！",bestCombo:"最高連擊",unlocked:"已解鎖地標",broke:"已突破 {0}",locked:"未解鎖",nextChallenge:"下一個挑戰：{0}（{1}），再疊 {2} 層！",height:"高度",bestHeight:"最高高度",bestComboAll:"歷史最高連擊",memorial:"首次突破紀念",close:"關閉",moonClear:"月球通關！",endless:"無限挑戰",achievedOn:"達成於 {0}",lm:{liberty:"自由女神像",eiffel:"艾菲爾鐵塔",taipei101:"台北101",burj:"哈里發塔",clouds:"雲海",plane:"飛機巡航",balloon:"平流層氣球",karman:"卡門線",iss:"國際太空站",moon:"月球距離"}},
-en:{title:"Stack Tower",score:"Score",best:"Best",floor:"Floor",start:"Start Stacking",again:"Play Again",howto:"The block slides side to side. Tap or press Space to drop it. Perfect alignments build combos; from the 3rd perfect in a row the floor widens. Misaligned parts get trimmed. Climb past world landmarks into outer space!",perfect:"Perfect!",widen:"Widen Bonus!",gameover:"Game Over",level:"Level with {0}",next:"Next",remain:"{0} floors to go",gallery:"Landmark Gallery",back:"Back",firstBadge:"First unlock!",achieve:"Achievement!",bestCombo:"Best Combo",unlocked:"Landmarks Unlocked",broke:"Passed {0}",locked:"Locked",nextChallenge:"Next challenge: {0} ({1}) — {2} more floors!",height:"Height",bestHeight:"Best Height",bestComboAll:"All-time Best Combo",memorial:"First Breakthrough",close:"Close",moonClear:"Moon Cleared!",endless:"Endless Challenge",achievedOn:"Achieved {0}",lm:{liberty:"Statue of Liberty",eiffel:"Eiffel Tower",taipei101:"Taipei 101",burj:"Burj Khalifa",clouds:"Sea of Clouds",plane:"Cruising Altitude",balloon:"Stratospheric Balloon",karman:"Kármán Line",iss:"ISS",moon:"Moon Distance"}},
-ja:{title:"つみあげタワー",score:"スコア",best:"ベスト",floor:"階",start:"スタート",again:"もう一度",howto:"ブロックが左右に動きます。タップまたはスペースキーで落として積み上げましょう。ぴったり合うとコンボ、3回連続で幅が広がります。ずれた部分は削られます。世界のランドマークを越えて宇宙へ！",perfect:"パーフェクト！",widen:"幅アップ！",gameover:"ゲームオーバー",level:"{0}と同じ高さ",next:"次",remain:"あと {0} 階",gallery:"ランドマーク図鑑",back:"戻る",firstBadge:"初アンロック！",achieve:"実績達成！",bestCombo:"最高コンボ",unlocked:"アンロック済み",broke:"{0}を突破",locked:"未アンロック",nextChallenge:"次の挑戦：{0}（{1}）あと {2} 階！",height:"高さ",bestHeight:"最高到達",bestComboAll:"歴代最高コンボ",memorial:"初突破記念",close:"閉じる",moonClear:"月クリア！",endless:"無限チャレンジ",achievedOn:"{0} 達成",lm:{liberty:"自由の女神像",eiffel:"エッフェル塔",taipei101:"台北101",burj:"ブルジュ・ハリファ",clouds:"雲海",plane:"巡航高度",balloon:"成層圏気球",karman:"カーマン・ライン",iss:"国際宇宙ステーション",moon:"月までの距離"}},
-ko:{title:"스택 타워",score:"점수",best:"최고",floor:"층",start:"시작하기",again:"다시 하기",howto:"블록이 좌우로 움직입니다. 탭하거나 스페이스바를 눌러 떨어뜨려 쌓으세요. 완벽히 맞추면 콤보, 3연속 완벽부터 너비가 넓어집니다. 어긋난 부분은 잘려 나갑니다. 세계 랜드마크를 지나 우주까지!",perfect:"완벽해요!",widen:"너비 보너스!",gameover:"게임 오버",level:"{0}와 같은 높이",next:"다음",remain:"{0}층 남음",gallery:"랜드마크 도감",back:"뒤로",firstBadge:"첫 잠금 해제!",achieve:"업적 달성!",bestCombo:"최고 콤보",unlocked:"해제된 랜드마크",broke:"{0} 돌파",locked:"잠김",nextChallenge:"다음 도전: {0}({1}), {2}층 더!",height:"높이",bestHeight:"최고 높이",bestComboAll:"역대 최고 콤보",memorial:"첫 돌파 기념",close:"닫기",moonClear:"달 클리어!",endless:"무한 도전",achievedOn:"{0} 달성",lm:{liberty:"자유의 여신상",eiffel:"에펠탑",taipei101:"타이베이 101",burj:"부르즈 할리파",clouds:"운해",plane:"순항 고도",balloon:"성층권 기구",karman:"카르만 라인",iss:"국제우주정거장",moon:"달까지의 거리"}},
-es:{title:"Torre Apilada",score:"Puntos",best:"Récord",floor:"Piso",start:"Empezar",again:"Jugar otra vez",howto:"El bloque se desliza de lado a lado. Toca o pulsa Espacio para soltarlo. Las alineaciones perfectas dan combo; desde la 3ª perfecta seguida el piso se ensancha. Lo que sobresale se recorta. ¡Sube más allá de los monumentos del mundo hasta el espacio!",perfect:"¡Perfecto!",widen:"¡Bonus de ancho!",gameover:"Fin del juego",level:"A la altura de {0}",next:"Siguiente",remain:"Faltan {0} pisos",gallery:"Galería de monumentos",back:"Volver",firstBadge:"¡Primer desbloqueo!",achieve:"¡Logro!",bestCombo:"Mejor combo",unlocked:"Monumentos desbloqueados",broke:"Superaste {0}",locked:"Bloqueado",nextChallenge:"Siguiente reto: {0} ({1}), ¡{2} pisos más!",height:"Altura",bestHeight:"Altura máxima",bestComboAll:"Mejor combo histórico",memorial:"Primer logro",close:"Cerrar",moonClear:"¡Luna completada!",endless:"Desafío infinito",achievedOn:"Logrado el {0}",lm:{liberty:"Estatua de la Libertad",eiffel:"Torre Eiffel",taipei101:"Taipéi 101",burj:"Burj Khalifa",clouds:"Mar de nubes",plane:"Altitud de crucero",balloon:"Globo estratosférico",karman:"Línea de Kármán",iss:"EEI",moon:"Distancia a la Luna"}},
-pt:{title:"Torre Empilhada",score:"Pontos",best:"Recorde",floor:"Andar",start:"Começar",again:"Jogar de novo",howto:"O bloco desliza de um lado para o outro. Toque ou pressione Espaço para soltar. Alinhamentos perfeitos geram combo; a partir do 3º perfeito seguido o andar alarga. O que sobra é cortado. Suba além dos marcos do mundo até o espaço!",perfect:"Perfeito!",widen:"Bônus de largura!",gameover:"Fim de jogo",level:"Na altura de {0}",next:"Próximo",remain:"Faltam {0} andares",gallery:"Galeria de marcos",back:"Voltar",firstBadge:"Primeiro desbloqueio!",achieve:"Conquista!",bestCombo:"Melhor combo",unlocked:"Marcos desbloqueados",broke:"Você passou {0}",locked:"Bloqueado",nextChallenge:"Próximo desafio: {0} ({1}), mais {2} andares!",height:"Altura",bestHeight:"Altura máxima",bestComboAll:"Melhor combo histórico",memorial:"Primeira conquista",close:"Fechar",moonClear:"Lua concluída!",endless:"Desafio infinito",achievedOn:"Conquistado em {0}",lm:{liberty:"Estátua da Liberdade",eiffel:"Torre Eiffel",taipei101:"Taipei 101",burj:"Burj Khalifa",clouds:"Mar de nuvens",plane:"Altitude de cruzeiro",balloon:"Balão estratosférico",karman:"Linha de Kármán",iss:"ISS",moon:"Distância da Lua"}}
+zh:{title:"疊疊高塔",score:"分數",best:"最佳",floor:"樓層",start:"開始疊塔",again:"再來一次",howto:"方塊左右滑動，點按或按空白鍵放下疊高。完美對齊有連擊加分，連續完美第 3 次起樓層變寬；疊歪會被削窄。爬得越高，背景會出現世界地標，最後衝進外太空！",perfect:"完美！",widen:"變寬獎勵！",gameover:"遊戲結束",level:"與{0}齊高",next:"下一站",remain:"還差 {0} 層",gallery:"地標圖鑑",back:"返回",firstBadge:"首次解鎖！",achieve:"成就達成！",bestCombo:"最高連擊",unlocked:"已解鎖地標",broke:"已突破 {0}",locked:"未解鎖",nextChallenge:"下一個挑戰：{0}（{1}），再疊 {2} 層！",height:"高度",bestHeight:"最高高度",bestComboAll:"歷史最高連擊",memorial:"首次突破紀念",close:"關閉",moonClear:"月球通關！",endless:"無限挑戰",achievedOn:"達成於 {0}",home:"回主選單",lm:{liberty:"自由女神像",eiffel:"艾菲爾鐵塔",taipei101:"台北101",burj:"哈里發塔",clouds:"雲海",plane:"飛機巡航",balloon:"平流層氣球",karman:"卡門線",iss:"國際太空站",moon:"月球距離"}},
+en:{title:"Stack Tower",score:"Score",best:"Best",floor:"Floor",start:"Start Stacking",again:"Play Again",howto:"The block slides side to side. Tap or press Space to drop it. Perfect alignments build combos; from the 3rd perfect in a row the floor widens. Misaligned parts get trimmed. Climb past world landmarks into outer space!",perfect:"Perfect!",widen:"Widen Bonus!",gameover:"Game Over",level:"Level with {0}",next:"Next",remain:"{0} floors to go",gallery:"Landmark Gallery",back:"Back",firstBadge:"First unlock!",achieve:"Achievement!",bestCombo:"Best Combo",unlocked:"Landmarks Unlocked",broke:"Passed {0}",locked:"Locked",nextChallenge:"Next challenge: {0} ({1}) — {2} more floors!",height:"Height",bestHeight:"Best Height",bestComboAll:"All-time Best Combo",memorial:"First Breakthrough",close:"Close",moonClear:"Moon Cleared!",endless:"Endless Challenge",achievedOn:"Achieved {0}",home:"Home",lm:{liberty:"Statue of Liberty",eiffel:"Eiffel Tower",taipei101:"Taipei 101",burj:"Burj Khalifa",clouds:"Sea of Clouds",plane:"Cruising Altitude",balloon:"Stratospheric Balloon",karman:"Kármán Line",iss:"ISS",moon:"Moon Distance"}},
+ja:{title:"つみあげタワー",score:"スコア",best:"ベスト",floor:"階",start:"スタート",again:"もう一度",howto:"ブロックが左右に動きます。タップまたはスペースキーで落として積み上げましょう。ぴったり合うとコンボ、3回連続で幅が広がります。ずれた部分は削られます。世界のランドマークを越えて宇宙へ！",perfect:"パーフェクト！",widen:"幅アップ！",gameover:"ゲームオーバー",level:"{0}と同じ高さ",next:"次",remain:"あと {0} 階",gallery:"ランドマーク図鑑",back:"戻る",firstBadge:"初アンロック！",achieve:"実績達成！",bestCombo:"最高コンボ",unlocked:"アンロック済み",broke:"{0}を突破",locked:"未アンロック",nextChallenge:"次の挑戦：{0}（{1}）あと {2} 階！",height:"高さ",bestHeight:"最高到達",bestComboAll:"歴代最高コンボ",memorial:"初突破記念",close:"閉じる",moonClear:"月クリア！",endless:"無限チャレンジ",achievedOn:"{0} 達成",home:"ホーム",lm:{liberty:"自由の女神像",eiffel:"エッフェル塔",taipei101:"台北101",burj:"ブルジュ・ハリファ",clouds:"雲海",plane:"巡航高度",balloon:"成層圏気球",karman:"カーマン・ライン",iss:"国際宇宙ステーション",moon:"月までの距離"}},
+ko:{title:"스택 타워",score:"점수",best:"최고",floor:"층",start:"시작하기",again:"다시 하기",howto:"블록이 좌우로 움직입니다. 탭하거나 스페이스바를 눌러 떨어뜨려 쌓으세요. 완벽히 맞추면 콤보, 3연속 완벽부터 너비가 넓어집니다. 어긋난 부분은 잘려 나갑니다. 세계 랜드마크를 지나 우주까지!",perfect:"완벽해요!",widen:"너비 보너스!",gameover:"게임 오버",level:"{0}와 같은 높이",next:"다음",remain:"{0}층 남음",gallery:"랜드마크 도감",back:"뒤로",firstBadge:"첫 잠금 해제!",achieve:"업적 달성!",bestCombo:"최고 콤보",unlocked:"해제된 랜드마크",broke:"{0} 돌파",locked:"잠김",nextChallenge:"다음 도전: {0}({1}), {2}층 더!",height:"높이",bestHeight:"최고 높이",bestComboAll:"역대 최고 콤보",memorial:"첫 돌파 기념",close:"닫기",moonClear:"달 클리어!",endless:"무한 도전",achievedOn:"{0} 달성",home:"홈으로",lm:{liberty:"자유의 여신상",eiffel:"에펠탑",taipei101:"타이베이 101",burj:"부르즈 할리파",clouds:"운해",plane:"순항 고도",balloon:"성층권 기구",karman:"카르만 라인",iss:"국제우주정거장",moon:"달까지의 거리"}},
+es:{title:"Torre Apilada",score:"Puntos",best:"Récord",floor:"Piso",start:"Empezar",again:"Jugar otra vez",howto:"El bloque se desliza de lado a lado. Toca o pulsa Espacio para soltarlo. Las alineaciones perfectas dan combo; desde la 3ª perfecta seguida el piso se ensancha. Lo que sobresale se recorta. ¡Sube más allá de los monumentos del mundo hasta el espacio!",perfect:"¡Perfecto!",widen:"¡Bonus de ancho!",gameover:"Fin del juego",level:"A la altura de {0}",next:"Siguiente",remain:"Faltan {0} pisos",gallery:"Galería de monumentos",back:"Volver",firstBadge:"¡Primer desbloqueo!",achieve:"¡Logro!",bestCombo:"Mejor combo",unlocked:"Monumentos desbloqueados",broke:"Superaste {0}",locked:"Bloqueado",nextChallenge:"Siguiente reto: {0} ({1}), ¡{2} pisos más!",height:"Altura",bestHeight:"Altura máxima",bestComboAll:"Mejor combo histórico",memorial:"Primer logro",close:"Cerrar",moonClear:"¡Luna completada!",endless:"Desafío infinito",achievedOn:"Logrado el {0}",home:"Inicio",lm:{liberty:"Estatua de la Libertad",eiffel:"Torre Eiffel",taipei101:"Taipéi 101",burj:"Burj Khalifa",clouds:"Mar de nubes",plane:"Altitud de crucero",balloon:"Globo estratosférico",karman:"Línea de Kármán",iss:"EEI",moon:"Distancia a la Luna"}},
+pt:{title:"Torre Empilhada",score:"Pontos",best:"Recorde",floor:"Andar",start:"Começar",again:"Jogar de novo",howto:"O bloco desliza de um lado para o outro. Toque ou pressione Espaço para soltar. Alinhamentos perfeitos geram combo; a partir do 3º perfeito seguido o andar alarga. O que sobra é cortado. Suba além dos marcos do mundo até o espaço!",perfect:"Perfeito!",widen:"Bônus de largura!",gameover:"Fim de jogo",level:"Na altura de {0}",next:"Próximo",remain:"Faltam {0} andares",gallery:"Galeria de marcos",back:"Voltar",firstBadge:"Primeiro desbloqueio!",achieve:"Conquista!",bestCombo:"Melhor combo",unlocked:"Marcos desbloqueados",broke:"Você passou {0}",locked:"Bloqueado",nextChallenge:"Próximo desafio: {0} ({1}), mais {2} andares!",height:"Altura",bestHeight:"Altura máxima",bestComboAll:"Melhor combo histórico",memorial:"Primeira conquista",close:"Fechar",moonClear:"Lua concluída!",endless:"Desafio infinito",achievedOn:"Conquistado em {0}",home:"Início",lm:{liberty:"Estátua da Liberdade",eiffel:"Torre Eiffel",taipei101:"Taipei 101",burj:"Burj Khalifa",clouds:"Mar de nuvens",plane:"Altitude de cruzeiro",balloon:"Balão estratosférico",karman:"Linha de Kármán",iss:"ISS",moon:"Distância da Lua"}}
 };
 const BLOCK_H=28,GROUND_PAD=54;
 const MILESTONES=[
@@ -212,18 +216,26 @@ function detectLang(){const n=(navigator.language||'en').toLowerCase();
 function t(k){const v=(I18N[lang]||I18N.zh)[k];return v!==undefined?v:((I18N.zh[k]!==undefined)?I18N.zh[k]:k);}
 function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
   document.getElementById('start').textContent=state==='over'?t('again'):t('start');
-  document.getElementById('galleryBtn').textContent=showingGallery?t('back'):t('gallery');
+  document.getElementById('galleryBtn').textContent=showingGallery?t('back'):t('gallery');document.getElementById('homeBtn').textContent=t('home');document.getElementById('homeBtn').classList.toggle('hidden',state!=='over');document.getElementById('btnRow').classList.toggle('sticky',showingGallery);syncMute();
   if(state==='over')renderFinal();if(showingGallery)renderGallery();updateHUD();
   document.title=t('title');document.documentElement.lang={zh:'zh-Hant',en:'en',ja:'ja',ko:'ko',es:'es',pt:'pt'}[lang];}
-const langSel=document.getElementById('lang');
-lang=YT.language()||detectLang();langSel.value=lang;
-langSel.addEventListener('change',e=>{lang=e.target.value;applyLang();e.target.blur();});
+const langSel=document.getElementById('lang'),langHome=document.getElementById('langHome');
+const savedLang=YT.get('stack-tower-lang',null);
+lang=YT.language()||(['zh','en','ja','ko','es','pt'].includes(savedLang)?savedLang:detectLang());
+langSel.value=lang;langHome.value=lang;
+function setLang(v){lang=v;YT.set('stack-tower-lang',v);langSel.value=v;langHome.value=v;applyLang();}
+langSel.addEventListener('change',e=>{setLang(e.target.value);e.target.blur();});
+langHome.addEventListener('change',e=>{setLang(e.target.value);e.target.blur();});
 
-let AC=null,ytMuted=false,ytPaused=false;
+let AC=null,ytMuted=false,ytPaused=false,muted=['1',1,true,'true'].includes(YT.get('stack-tower-muted',null));
+function syncMute(){document.querySelectorAll('#muteBtn,#muteHome').forEach(b=>{b.textContent=muted?'🔇':'🔊';b.setAttribute('aria-pressed',muted);});}
+function toggleMute(){muted=!muted;YT.set('stack-tower-muted',muted?'1':'0');syncMute();}
+document.getElementById('muteBtn').addEventListener('click',e=>{e.stopPropagation();toggleMute();});
+document.getElementById('muteHome').addEventListener('click',e=>{e.stopPropagation();toggleMute();});
 YT.onAudio(enabled=>{ytMuted=!enabled;});
 YT.onPause(()=>{if(state==='playing')ytPaused=true;});
 YT.onResume(()=>{ytPaused=false;});
-function beep(freq,dur,type,vol,delay){if(ytMuted)return;try{
+function beep(freq,dur,type,vol,delay){if(ytMuted||muted)return;try{
   AC=AC||new(window.AudioContext||window.webkitAudioContext)();
   if(AC.state==='suspended')AC.resume();
   const o=AC.createOscillator(),g=AC.createGain(),now=AC.currentTime+(delay||0);
@@ -243,7 +255,7 @@ const sfx={
 let state='ready';
 let tower=[],moving=null,debris=[],floats=[];
 let score=0,best=0,combo=0,bestCombo=0,camera=0,altitude=0,shake=0;
-let particles=[],goldFlash=0,overTimer=null,lastResult=null,showingGallery=false;
+let overAt=0;let particles=[],goldFlash=0,overTimer=null,lastResult=null,showingGallery=false;
 let msgQueue=[],msgBusy=false;let bestHeightM=0,bestComboAll=0,unlockDates={},timers=new Set(),moonCleared=false;
 function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);fn();},ms);timers.add(id);return id;}
 function clearAllTimers(){timers.forEach(id=>clearTimeout(id));timers.clear();clearTimeout(overTimer);clearTimeout(toastTimer);msgQueue=[];msgBusy=false;const ms=document.getElementById('msgSlot');if(ms)ms.textContent='';}
@@ -255,16 +267,16 @@ function loadRecords(){try{best=Math.max(best,+YT.get('stack-tower-best',0)||0);
   unlockDates=Object.assign({},unlockDates,parseStored(YT.get('stack-tower-unlock-dates',{}),{}));
   parseStored(YT.get('stack-tower-landmarks',[]),[]).forEach(k=>unlocked.add(k));Object.keys(unlockDates||{}).forEach(k=>unlocked.add(k));}catch(e){}}
 loadRecords();
-YT.onData(()=>{loadRecords();const yl=YT.language();if(yl){lang=yl;langSel.value=lang;}applyLang();updateHUD();});
+YT.onData(()=>{loadRecords();const yl=YT.language();if(yl){lang=yl;langSel.value=lang;langHome.value=lang;}applyLang();updateHUD();});
 function saveRecords(){YT.set('stack-tower-best-height',bestHeightM);YT.set('stack-tower-best-combo',bestComboAll);YT.set('stack-tower-unlock-dates',unlockDates);}
 function saveBest(){YT.set('stack-tower-best',best);}
 function saveUnlocked(){YT.set('stack-tower-landmarks',[...unlocked]);}
 let banner=null;const passed=new Set();
-function baseWidth(){return Math.min(190,W-72);}
+function baseWidth(){return Math.max(110,Math.min(190,Math.round(W*190/560),W-72));}
 function maxWidth(){return Math.min(baseWidth()*1.3,W-72);}
 function speed(){const f=floors();
-  if(f<3)return 0.26+f*0.03; if(f<9)return 0.35+(f-3)*0.018;
-  if(f<15)return 0.46+(f-9)*0.03; if(f<25)return 0.64+(f-15)*0.028;
+  if(f<3)return 0.234+f*0.027; if(f<9)return 0.315+(f-3)*0.0162;
+  if(f<15)return 0.412+(f-9)*0.038; if(f<25)return 0.64+(f-15)*0.028;
   if(f<39)return 0.92+(f-25)*0.025; return Math.min(1.45,1.27+(f-39)*0.012);}
 function perfectTol(){const w=tower.length?tower[tower.length-1].w:baseWidth();return Math.max(3,w*(floors()<3?0.055:0.033));}
 function floors(){return Math.max(0,tower.length-1);}
@@ -273,7 +285,7 @@ function newGame(){
   score=0;combo=0;bestCombo=0;debris=[];floats=[];particles=[];camera=0;altitude=0;banner=null;passed.clear();lastResult=null;showingGallery=false;clearTimeout(overTimer);
   clearAllTimers();moonCleared=false;document.getElementById('memorial').classList.add('hidden');spawn();state='playing';updateHUD();
   document.getElementById('overlay').classList.add('hidden');document.body.classList.remove('overlay-open');
-  document.getElementById('finalStats').classList.add('hidden');document.getElementById('finalInfo').classList.add('hidden');document.getElementById('newrec').classList.add('hidden');document.getElementById('gallery').classList.add('hidden');
+  document.getElementById('finalStats').classList.add('hidden');document.getElementById('finalInfo').classList.add('hidden');document.getElementById('newrec').classList.add('hidden');document.getElementById('gallery').classList.add('hidden');document.getElementById('homeBtn').classList.add('hidden');document.getElementById('btnRow').classList.remove('sticky');
 }
 function spawn(){
   const top=tower[tower.length-1],w=Math.min(top.w,maxWidth());
@@ -349,7 +361,7 @@ function drop(){
   updateHUD();spawn();
 }
 function gameOver(){
-  state='over';sfx.over();shake=8;clearAllTimers();document.getElementById('memorial').classList.add('hidden');bestHeightM=Math.max(bestHeightM,heightAtFloor(floors()));bestComboAll=Math.max(bestComboAll,bestCombo);saveRecords();
+  state='over';overAt=performance.now();sfx.over();shake=8;clearAllTimers();document.getElementById('memorial').classList.add('hidden');bestHeightM=Math.max(bestHeightM,heightAtFloor(floors()));bestComboAll=Math.max(bestComboAll,bestCombo);saveRecords();
   const isNew=score>best;if(isNew){best=score;saveBest();}
   lastResult={score:score,floors:floors(),bestCombo:bestCombo,isNew:isNew};YT.sendScore(best);YT.maybeInterstitial();
   updateHUD();renderFinal();
@@ -375,7 +387,7 @@ function renderFinal(){
   document.getElementById('finalStats').classList.remove('hidden');
   document.getElementById('howto').classList.add('hidden');
   document.getElementById('start').textContent=t('again');
-  document.getElementById('galleryBtn').textContent=t('gallery');
+  document.getElementById('galleryBtn').textContent=t('gallery');document.getElementById('homeBtn').textContent=t('home');document.getElementById('homeBtn').classList.remove('hidden');
 }
 function renderGallery(){
   const g=document.getElementById('gallery');
@@ -1126,17 +1138,17 @@ function draw(now){
 }
 let lastPressAt=0;
 function press(e){
-  if(e&&e.target&&(e.target.id==='lang'||e.target.tagName==='SELECT'))return;
+  if(e&&e.target&&e.target.closest&&e.target.closest('button,select,input,a,#overlay,#memorial'))return;
   const now=performance.now();
   if(now-lastPressAt<150)return;
   lastPressAt=now;
   if(state==='playing')drop();
 }
-cv.addEventListener('pointerdown',e=>{e.preventDefault();press(e);});
+document.addEventListener('pointerdown',e=>{if(state!=='playing')return;if(e.target.closest&&e.target.closest('button,select,input,a,#overlay,#memorial'))return;e.preventDefault();press(e);});
 addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code==='Space'||e.code==='ArrowDown'){e.preventDefault();
-    if(state==='playing')press(e);else newGame();}
+    if(state==='playing')press(e);else if(state==='over'&&performance.now()-overAt<500)return;else newGame();}
 });
 document.getElementById('start').addEventListener('click',e=>{e.stopPropagation();newGame();});
 document.getElementById('galleryBtn').addEventListener('click',e=>{e.stopPropagation();
@@ -1144,7 +1156,8 @@ document.getElementById('galleryBtn').addEventListener('click',e=>{e.stopPropaga
   document.getElementById('gallery').classList.toggle('hidden',!showingGallery);
   if(showingGallery){renderGallery();document.getElementById('howto').classList.add('hidden');}
   else if(state!=='over')document.getElementById('howto').classList.remove('hidden');
-  e.target.textContent=showingGallery?t('back'):t('gallery');});
+  e.target.textContent=showingGallery?t('back'):t('gallery');document.getElementById('btnRow').classList.toggle('sticky',showingGallery);});
+document.getElementById('homeBtn').addEventListener('click',e=>{e.stopPropagation();state='ready';showingGallery=false;score=0;combo=0;bestCombo=0;debris=[];floats=[];particles=[];camera=0;clearAllTimers();tower=[{x:(W-baseWidth())/2,w:baseWidth(),seed:1}];for(let i=1;i<6;i++)tower.push({x:tower[0].x,w:tower[0].w,seed:i*7+3});altitude=tower.length-1;document.getElementById('gallery').classList.add('hidden');document.getElementById('finalStats').classList.add('hidden');document.getElementById('finalInfo').classList.add('hidden');document.getElementById('newrec').classList.add('hidden');document.getElementById('howto').classList.remove('hidden');document.getElementById('ovTitle').textContent=t('title');document.getElementById('overlay').classList.remove('hidden');document.body.classList.add('overlay-open');applyLang();updateHUD();});
 resize();
 tower=[{x:(W-baseWidth())/2,w:baseWidth(),seed:1}];
 for(let i=1;i<6;i++)tower.push({x:tower[0].x,w:tower[0].w,seed:i*7+3});
