@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script src="https://www.youtube.com/game_api/v1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Stack Tower</title>
@@ -102,6 +103,45 @@ body.overlay-open #bar,body.overlay-open #progress,body.overlay-open #msgSlot{vi
 </div>
 <script>
 "use strict";
+/* ---------- YouTube Playables SDK (guarded; no-op outside Playables) ---------- */
+const YT=(()=>{
+  const sdk=(typeof window!=="undefined"&&window.ytgame)||null;
+  const inEnv=!!(sdk&&sdk.IN_PLAYABLES_ENV);
+  const cache={};let dataHandlers=[],audioHandlers=[],pauseHandlers=[],resumeHandlers=[];
+  let firstFrameSent=false,gameReadySent=false,overCount=0,loadDone=!inEnv;const dirtyKeys=new Set();
+  function call(fn){try{const r=fn&&fn();if(r&&typeof r.catch==="function")r.catch(()=>{});return r;}catch(e){return undefined;}}
+  // Outside Playables, seed cache from localStorage so reads stay synchronous.
+  function localGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function get(k,fallback){if(k in cache)return cache[k];const v=inEnv?null:localGet(k);return v===null||v===undefined?fallback:v;}
+  function set(k,v){cache[k]=v;
+    if(inEnv){dirtyKeys.add(k);if(loadDone)call(()=>sdk.game.saveData(JSON.stringify(cache)));}
+    else{try{localStorage.setItem(k,typeof v==="string"?v:JSON.stringify(v));}catch(e){}}}
+  function language(){if(!inEnv)return null;const raw=call(()=>sdk.system.getLanguage());if(!raw||typeof raw!=="string")return null;
+    const n=raw.toLowerCase();if(n.startsWith("zh"))return"zh";if(n.startsWith("ja"))return"ja";
+    if(n.startsWith("ko"))return"ko";if(n.startsWith("es"))return"es";if(n.startsWith("pt"))return"pt";return"en";}
+  if(sdk){
+    call(()=>sdk.system.onAudioEnabledChange(enabled=>audioHandlers.forEach(h=>{try{h(!!enabled);}catch(e){}})));
+    call(()=>sdk.system.onPause(()=>pauseHandlers.forEach(h=>{try{h();}catch(e){}})));
+    call(()=>sdk.system.onResume(()=>resumeHandlers.forEach(h=>{try{h();}catch(e){}})));
+    const initialAudio=call(()=>sdk.system.isAudioEnabled());
+    if(initialAudio&&typeof initialAudio.then==="function")initialAudio.then(v=>audioHandlers.forEach(h=>{try{h(!!v);}catch(e){}})).catch(()=>{});
+    else if(typeof initialAudio==="boolean")setTimeout(()=>audioHandlers.forEach(h=>{try{h(initialAudio);}catch(e){}}),0);
+    if(inEnv){const finishLoad=()=>{loadDone=true;
+        if(dirtyKeys.size)call(()=>sdk.game.saveData(JSON.stringify(cache)));
+        dataHandlers.forEach(h=>{try{h();}catch(e){}});};
+      const p=call(()=>sdk.game.loadData());
+      if(p&&typeof p.then==="function")p.then(raw=>{try{const obj=typeof raw==="string"?(raw?JSON.parse(raw):{}):(raw||{});
+        if(obj&&typeof obj==="object")Object.keys(obj).forEach(k=>{if(!dirtyKeys.has(k))cache[k]=obj[k];});}catch(e){}
+        finishLoad();}).catch(finishLoad);else finishLoad();}}
+  return{inEnv,get,set,language,
+    onData:h=>dataHandlers.push(h),onAudio:h=>audioHandlers.push(h),
+    onPause:h=>pauseHandlers.push(h),onResume:h=>resumeHandlers.push(h),
+    firstFrameReady(){if(firstFrameSent)return;firstFrameSent=true;if(sdk)call(()=>sdk.game.firstFrameReady());},
+    gameReady(){if(gameReadySent)return;gameReadySent=true;if(sdk)call(()=>sdk.game.gameReady());},
+    sendScore(v){if(inEnv)call(()=>sdk.engagement.sendScore({value:Math.max(0,Math.floor(+v||0))}));},
+    maybeInterstitial(){overCount++;if(inEnv&&overCount%3===0)setTimeout(()=>call(()=>sdk.ads.requestInterstitialAd()),800);}};
+})();
+
 const I18N={
 zh:{title:"疊疊高塔",score:"分數",best:"最佳",floor:"樓層",start:"開始疊塔",again:"再來一次",howto:"方塊左右滑動，點按或按空白鍵放下疊高。完美對齊有連擊加分，連續完美第 3 次起樓層變寬；疊歪會被削窄。爬得越高，背景會出現世界地標，最後衝進外太空！",perfect:"完美！",widen:"變寬獎勵！",gameover:"遊戲結束",level:"與{0}齊高",next:"下一站",remain:"還差 {0} 層",gallery:"地標圖鑑",back:"返回",firstBadge:"首次解鎖！",achieve:"成就達成！",bestCombo:"最高連擊",unlocked:"已解鎖地標",broke:"已突破 {0}",locked:"未解鎖",nextChallenge:"下一個挑戰：{0}（{1}），再疊 {2} 層！",height:"高度",bestHeight:"最高高度",bestComboAll:"歷史最高連擊",memorial:"首次突破紀念",close:"關閉",moonClear:"月球通關！",endless:"無限挑戰",achievedOn:"達成於 {0}",lm:{liberty:"自由女神像",eiffel:"艾菲爾鐵塔",taipei101:"台北101",burj:"哈里發塔",clouds:"雲海",plane:"飛機巡航",balloon:"平流層氣球",karman:"卡門線",iss:"國際太空站",moon:"月球距離"}},
 en:{title:"Stack Tower",score:"Score",best:"Best",floor:"Floor",start:"Start Stacking",again:"Play Again",howto:"The block slides side to side. Tap or press Space to drop it. Perfect alignments build combos; from the 3rd perfect in a row the floor widens. Misaligned parts get trimmed. Climb past world landmarks into outer space!",perfect:"Perfect!",widen:"Widen Bonus!",gameover:"Game Over",level:"Level with {0}",next:"Next",remain:"{0} floors to go",gallery:"Landmark Gallery",back:"Back",firstBadge:"First unlock!",achieve:"Achievement!",bestCombo:"Best Combo",unlocked:"Landmarks Unlocked",broke:"Passed {0}",locked:"Locked",nextChallenge:"Next challenge: {0} ({1}) — {2} more floors!",height:"Height",bestHeight:"Best Height",bestComboAll:"All-time Best Combo",memorial:"First Breakthrough",close:"Close",moonClear:"Moon Cleared!",endless:"Endless Challenge",achievedOn:"Achieved {0}",lm:{liberty:"Statue of Liberty",eiffel:"Eiffel Tower",taipei101:"Taipei 101",burj:"Burj Khalifa",clouds:"Sea of Clouds",plane:"Cruising Altitude",balloon:"Stratospheric Balloon",karman:"Kármán Line",iss:"ISS",moon:"Moon Distance"}},
@@ -176,11 +216,14 @@ function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textCont
   if(state==='over')renderFinal();if(showingGallery)renderGallery();updateHUD();
   document.title=t('title');document.documentElement.lang={zh:'zh-Hant',en:'en',ja:'ja',ko:'ko',es:'es',pt:'pt'}[lang];}
 const langSel=document.getElementById('lang');
-lang=detectLang();langSel.value=lang;
+lang=YT.language()||detectLang();langSel.value=lang;
 langSel.addEventListener('change',e=>{lang=e.target.value;applyLang();e.target.blur();});
 
-let AC=null;
-function beep(freq,dur,type,vol,delay){try{
+let AC=null,ytMuted=false,ytPaused=false;
+YT.onAudio(enabled=>{ytMuted=!enabled;});
+YT.onPause(()=>{if(state==='playing')ytPaused=true;});
+YT.onResume(()=>{ytPaused=false;});
+function beep(freq,dur,type,vol,delay){if(ytMuted)return;try{
   AC=AC||new(window.AudioContext||window.webkitAudioContext)();
   if(AC.state==='suspended')AC.resume();
   const o=AC.createOscillator(),g=AC.createGain(),now=AC.currentTime+(delay||0);
@@ -205,14 +248,17 @@ let msgQueue=[],msgBusy=false;let bestHeightM=0,bestComboAll=0,unlockDates={},ti
 function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);fn();},ms);timers.add(id);return id;}
 function clearAllTimers(){timers.forEach(id=>clearTimeout(id));timers.clear();clearTimeout(overTimer);clearTimeout(toastTimer);msgQueue=[];msgBusy=false;const ms=document.getElementById('msgSlot');if(ms)ms.textContent='';}
 const unlocked=new Set();
-try{best=+localStorage.getItem('stack-tower-best')||0;
-  bestHeightM=+localStorage.getItem('stack-tower-best-height')||0;
-  bestComboAll=+localStorage.getItem('stack-tower-best-combo')||0;
-  unlockDates=JSON.parse(localStorage.getItem('stack-tower-unlock-dates')||'{}');
-  (JSON.parse(localStorage.getItem('stack-tower-landmarks')||'[]')).forEach(k=>unlocked.add(k));Object.keys(unlockDates||{}).forEach(k=>unlocked.add(k));}catch(e){}
-function saveRecords(){try{localStorage.setItem('stack-tower-best-height',bestHeightM);localStorage.setItem('stack-tower-best-combo',bestComboAll);localStorage.setItem('stack-tower-unlock-dates',JSON.stringify(unlockDates));}catch(e){}}
-function saveBest(){try{localStorage.setItem('stack-tower-best',best);}catch(e){}}
-function saveUnlocked(){try{localStorage.setItem('stack-tower-landmarks',JSON.stringify([...unlocked]));}catch(e){}}
+function parseStored(v,fallback){if(v===null||v===undefined)return fallback;if(typeof v!=='string')return v;try{return JSON.parse(v);}catch(e){return fallback;}}
+function loadRecords(){try{best=Math.max(best,+YT.get('stack-tower-best',0)||0);
+  bestHeightM=Math.max(bestHeightM,+YT.get('stack-tower-best-height',0)||0);
+  bestComboAll=Math.max(bestComboAll,+YT.get('stack-tower-best-combo',0)||0);
+  unlockDates=Object.assign({},unlockDates,parseStored(YT.get('stack-tower-unlock-dates',{}),{}));
+  parseStored(YT.get('stack-tower-landmarks',[]),[]).forEach(k=>unlocked.add(k));Object.keys(unlockDates||{}).forEach(k=>unlocked.add(k));}catch(e){}}
+loadRecords();
+YT.onData(()=>{loadRecords();const yl=YT.language();if(yl){lang=yl;langSel.value=lang;}applyLang();updateHUD();});
+function saveRecords(){YT.set('stack-tower-best-height',bestHeightM);YT.set('stack-tower-best-combo',bestComboAll);YT.set('stack-tower-unlock-dates',unlockDates);}
+function saveBest(){YT.set('stack-tower-best',best);}
+function saveUnlocked(){YT.set('stack-tower-landmarks',[...unlocked]);}
 let banner=null;const passed=new Set();
 function baseWidth(){return Math.min(190,W-72);}
 function maxWidth(){return Math.min(baseWidth()*1.3,W-72);}
@@ -305,7 +351,7 @@ function drop(){
 function gameOver(){
   state='over';sfx.over();shake=8;clearAllTimers();document.getElementById('memorial').classList.add('hidden');bestHeightM=Math.max(bestHeightM,heightAtFloor(floors()));bestComboAll=Math.max(bestComboAll,bestCombo);saveRecords();
   const isNew=score>best;if(isNew){best=score;saveBest();}
-  lastResult={score:score,floors:floors(),bestCombo:bestCombo,isNew:isNew};
+  lastResult={score:score,floors:floors(),bestCombo:bestCombo,isNew:isNew};YT.sendScore(best);YT.maybeInterstitial();
   updateHUD();renderFinal();
   clearTimeout(overTimer);
   overTimer=later(()=>{if(state==='over'){document.getElementById('overlay').classList.remove('hidden');document.body.classList.add('overlay-open');}},650);
@@ -986,6 +1032,7 @@ function drawHUD(){
 }
 let last=performance.now();
 function frame(now){
+  if(ytPaused){last=now;draw(now);requestAnimationFrame(frame);return;}
   const dtMs=Math.min(50,now-last);last=now;const dt=dtMs/1000;
   if(state==='playing'&&moving){
     if(moving.w>=W-4)moving.x=Math.max(0,(W-moving.w)/2);
@@ -1005,7 +1052,7 @@ function frame(now){
   camera+=(target-camera)*Math.min(1,dt*5.5);
   altitude+=(tower.length-1-altitude)*Math.min(1,dt*2.2);
   if(shake>0)shake=Math.max(0,shake-dtMs*0.03);
-  draw(now);
+  draw(now);YT.firstFrameReady();YT.gameReady();
   requestAnimationFrame(frame);
 }
 function draw(now){
