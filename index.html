@@ -978,8 +978,9 @@ function drawSilhouette(m,g,groundY,now){
     ctx.strokeStyle='rgba(220,230,245,.9)';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(ix-62,iy);ctx.lineTo(ix+62,iy);ctx.stroke();
     ctx.fillStyle='#3f6fb5';
-    for(let s=-1;s<=1;s+=2)for(let i=0;i<3;i++)
-      ctx.fillRect(ix+s*(18+i*14)-(s<0?12:0),iy-17,12,34);ctx.strokeStyle='rgba(160,200,240,.8)';ctx.lineWidth=.7;ctx.strokeRect(ix+s*(18+i*14)-(s<0?12:0),iy-17,12,34);ctx.beginPath();ctx.moveTo(ix+s*(18+i*14)-(s<0?12:0),iy-6);ctx.lineTo(ix+s*(18+i*14)-(s<0?12:0)+12,iy-6);ctx.moveTo(ix+s*(18+i*14)-(s<0?12:0),iy+6);ctx.lineTo(ix+s*(18+i*14)-(s<0?12:0)+12,iy+6);ctx.stroke();
+    for(let s=-1;s<=1;s+=2)for(let i=0;i<3;i++){
+      const px=ix+s*(18+i*14)-(s<0?12:0);
+      ctx.fillRect(px,iy-17,12,34);ctx.strokeStyle='rgba(160,200,240,.8)';ctx.lineWidth=.7;ctx.strokeRect(px,iy-17,12,34);ctx.beginPath();ctx.moveTo(px,iy-6);ctx.lineTo(px+12,iy-6);ctx.moveTo(px,iy+6);ctx.lineTo(px+12,iy+6);ctx.stroke();}
     ctx.fillStyle='#d7dde8';rr(ix-17,iy-8,34,16,7);ctx.fill();
     ctx.fillRect(ix-4,iy+8,8,15);
     if(Math.floor(now/800)%2===0){ctx.fillStyle='#3dff7a';
